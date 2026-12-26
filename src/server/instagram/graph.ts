@@ -76,7 +76,7 @@ const graphErrorSchema = z.object({
   }),
 });
 
-/** api.instagram.com OAuth error envelope: `{ error_type, code, error_message }`. */
+/** Legacy OAuth error envelope: `{ error_type, code, error_message }` (kept for robustness). */
 const oauthErrorSchema = z.object({
   error_type: z.string().optional(),
   code: z.number().optional(),
@@ -112,9 +112,9 @@ type QueryValue = string | number | boolean | undefined | null;
 
 export interface GraphRequestOptions<T> {
   method?: "GET" | "POST" | "DELETE";
-  /** Path relative to the versioned Graph base (e.g. `/me/media`) or an absolute https URL. */
+  /** Path relative to the versioned Graph base (e.g. `/{ig-id}/media`) or an absolute https URL. */
   path: string;
-  /** Sent as the `access_token` query parameter (documented for every IG Login endpoint). */
+  /** Sent as the `access_token` query parameter (accepted by graph.facebook.com for system-user tokens). */
   accessToken?: string;
   query?: Record<string, QueryValue>;
   /** application/x-www-form-urlencoded body. */

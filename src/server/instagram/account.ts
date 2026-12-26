@@ -4,12 +4,7 @@ import { z } from "zod";
 import { decrypt, encrypt } from "@/server/crypto";
 import { db, retryable } from "@/server/db/client";
 import { instagramAccounts, type InstagramAccount } from "@/server/db/schema";
-import { IG_REFRESH_TOKEN_URL } from "./constants";
 import { graphId, graphRequest } from "./graph";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-/** Refresh when fewer than this many days are left (long-lived tokens last 60 days). */
-export const REFRESH_THRESHOLD_DAYS = 15;
 
 /** The connected (active) Instagram account, or `null` when none is connected. */
 export const getActiveAccount = retryable(
@@ -25,7 +20,7 @@ export const getActiveAccount = retryable(
   },
 );
 
-/** Decrypts the account's long-lived access token. Throws if the account was disconnected. */
+/** Decrypts the account's system-user access token. Throws if the account was disconnected. */
 export function getAccessToken(account: Pick<InstagramAccount, "accessTokenEnc">): string {
   if (!account.accessTokenEnc) throw new Error("Instagram account is not connected (no access token)");
   return decrypt(account.accessTokenEnc);
@@ -81,7 +76,7 @@ export async function disconnectAccount(): Promise<void> {
   try {
     await graphRequest({
       method: "DELETE",
-      path: "/me/subscribed_apps",
+      path: `/${encodeURIComponent(account.igUserId)}/subscribed_apps`,
       accessToken: getAccessToken(account),
       schema: z.unknown(),
       retries: 0,
@@ -143,7 +138,7 @@ export async function listMedia(opts: { limit?: number; after?: string | null } 
   if (!account) throw new Error("No Instagram account connected");
   const limit = Math.min(Math.max(Math.trunc(opts.limit ?? 24), 1), 50);
   const page = await graphRequest({
-    path: "/me/media",
+    path: `/${encodeURIComponent(account.igUserId)}/media`,
     accessToken: getAccessToken(account),
     query: {
       fields: "id,caption,media_type,media_product_type,media_url,permalink,thumbnail_url,timestamp",
@@ -166,8 +161,9 @@ export async function listMedia(opts: { limit?: number; after?: string | null } 
   };
 }
 
-/* ------------------------------ token refresh ------------------------------ */
+/* ------------------------------- token expiry ------------------------------ */
 
+/** Code-exchange response. A non-expiring Unified Login configuration omits `expires_in`. */
 export const tokenResponseSchema = z.object({
   access_token: z.string().min(1),
   token_type: z.string().optional(),
@@ -180,28 +176,12 @@ export interface RefreshResult {
 }
 
 /**
- * Refreshes the long-lived token when fewer than {@link REFRESH_THRESHOLD_DAYS} days remain (or
- * the expiry is unknown, or `force`). Meta only refreshes tokens that are >= 24h old.
+ * Unified Login system-user tokens have no refresh flow (no `ig_refresh_token` equivalent):
+ * with a non-expiring configuration the token simply keeps working, and an expiring one is
+ * renewed by reconnecting. Kept as a no-op so the daily cron keeps its retention purge and
+ * reports the stored expiry. A token Meta rejects (error 190: app removed / account moved
+ * portfolio) also needs a reconnect, surfaced by the failing feature call.
  */
-export async function refreshTokenIfNeeded(
-  account: InstagramAccount,
-  opts: { force?: boolean; now?: Date } = {},
-): Promise<RefreshResult> {
-  const now = opts.now ?? new Date();
-  const expiresAt = account.tokenExpiresAt;
-  const due = !expiresAt || expiresAt.getTime() - now.getTime() < REFRESH_THRESHOLD_DAYS * DAY_MS;
-  if (!opts.force && !due) return { refreshed: false, expiresAt };
-
-  const res = await graphRequest({
-    path: IG_REFRESH_TOKEN_URL,
-    query: { grant_type: "ig_refresh_token" },
-    accessToken: getAccessToken(account),
-    schema: tokenResponseSchema,
-  });
-  const newExpiresAt = res.expires_in ? new Date(now.getTime() + res.expires_in * 1000) : null;
-  await db
-    .update(instagramAccounts)
-    .set({ accessTokenEnc: encrypt(res.access_token), tokenExpiresAt: newExpiresAt, tokenRefreshedAt: now })
-    .where(eq(instagramAccounts.id, account.id));
-  return { refreshed: true, expiresAt: newExpiresAt };
+export async function refreshTokenIfNeeded(account: InstagramAccount): Promise<RefreshResult> {
+  return { refreshed: false, expiresAt: account.tokenExpiresAt };
 }

@@ -28,13 +28,17 @@ export const metadata: Metadata = { title: "Settings" };
 const TABS = ["account", "instagram", "processing", "n8n", "about"] as const;
 
 const OAUTH_ERRORS: Record<string, string> = {
-  missing_app_credentials: "Add your Meta App ID and App Secret first.",
+  missing_app_credentials: "Add your Meta App ID, App Secret and Unified Login Config ID first.",
   access_denied: "Instagram authorization was cancelled.",
   invalid_state: "The connection request expired or was tampered with. Please try again.",
   missing_code: "Instagram didn't return an authorization code. Please try again.",
   missing_permissions: "Some permissions were not granted. Allow all requested permissions and try again.",
   token_exchange_failed: "Couldn't exchange the authorization code. Check the App Secret and redirect URI.",
-  profile_fetch_failed: "Connected, but couldn't read the account profile. Please try again.",
+  no_instagram_account:
+    "Meta didn't share an Instagram account. During login, share a professional Instagram account that belongs to the selected business portfolio, then try again.",
+  multiple_instagram_accounts:
+    "Meta shared more than one Instagram account. Share only the intended account during login, then try again.",
+  profile_fetch_failed: "Couldn't read the shared Instagram account. Please try again.",
 };
 
 export default async function SettingsPage({
@@ -112,6 +116,7 @@ export default async function SettingsPage({
         <TabsContent value="instagram">
           <InstagramTab
             appId={settings["meta.appId"].value ?? ""}
+            configId={settings["meta.configId"].value ?? ""}
             appSecretConfigured={settings["meta.appSecret"].configured}
             account={
               account

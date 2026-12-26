@@ -27,7 +27,7 @@ export async function replyToComment(
 
 export interface PrivateReplyInput {
   accessToken: string;
-  /** Our Instagram professional account id (`user_id` from /me). */
+  /** Our Instagram professional account id (discovered via `/me/assigned_instagram_accounts`). */
   igUserId: string;
   commentId: string;
   text: string;
@@ -114,7 +114,9 @@ export function postbackTemplate(text: string, button: { title: string; payload:
 
 /**
  * Sends a Private Reply (one DM per comment, within 7 days) via
- * `POST /{ig-user-id}/messages` with `recipient: { comment_id }`.
+ * `POST /{ig-user-id}/messages` on graph.facebook.com (Unified Login; permissions
+ * `instagram_basic`, `instagram_manage_comments`, `instagram_manage_messages`)
+ * with `recipient: { comment_id }`.
  *
  * With a button configured we first try a button template (`attachment.type = template`,
  * `template_type = button`, one `web_url` button). If Instagram rejects it with a 400-class error,

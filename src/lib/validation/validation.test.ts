@@ -241,4 +241,11 @@ describe("metaAppSchema", () => {
     expect(metaAppSchema.safeParse({ appId: "123456789", appSecret: "short" }).success).toBe(false);
     expect(metaAppSchema.safeParse({ appId: "abc" }).success).toBe(false);
   });
+  it("accepts a numeric Unified Login config id and rejects a non-numeric one", () => {
+    const ok = metaAppSchema.safeParse({ appId: "123456789", appSecret: "", configId: "2210316612948779" });
+    expect(ok.success).toBe(true);
+    if (ok.success) expect(ok.data.configId).toBe("2210316612948779");
+    expect(metaAppSchema.safeParse({ appId: "123456789", configId: "abc" }).success).toBe(false);
+    expect(metaAppSchema.safeParse({ appId: "123456789", configId: "" }).success).toBe(true);
+  });
 });

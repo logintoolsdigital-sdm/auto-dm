@@ -27,7 +27,8 @@ async function purgeExpired(log: ReturnType<typeof logger>): Promise<number | nu
 }
 
 /**
- * Daily long-lived token refresh (Vercel Cron).
+ * Daily token check + retention purge (Vercel Cron). Unified Login system-user tokens have no
+ * refresh flow, so this reports the stored expiry and purges old records.
  *
  * Auth: Vercel Cron sends `Authorization: Bearer $CRON_SECRET` when the `CRON_SECRET` env var is
  * set (https://vercel.com/docs/cron-jobs/manage-cron-jobs#securing-cron-jobs). Headers such as

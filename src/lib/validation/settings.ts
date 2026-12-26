@@ -13,6 +13,13 @@ export const metaAppSchema = z.object({
     .refine((v) => v === "" || (v.length >= 16 && v.length <= 128), "The App Secret is 16–128 characters")
     .optional()
     .default(""),
+  /** Unified Login configuration id; blank clears it (Connect stays disabled). */
+  configId: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || /^\d{5,25}$/.test(v), "The Config ID is a number (5–25 digits)")
+    .optional()
+    .default(""),
 });
 
 export const processingSchema = z.object({

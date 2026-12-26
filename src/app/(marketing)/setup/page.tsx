@@ -118,13 +118,17 @@ const PHASES: readonly Phase[] = [
         where: "developers.facebook.com",
         body: (
           <>
-            Create a <strong>Business</strong> app and add the <strong>Instagram</strong> product (API setup
-            with Instagram login). Copy the Instagram app ID and secret into AutoDM under{" "}
-            <strong>Settings → Instagram</strong>, and add the OAuth redirect URI shown there to Meta&apos;s{" "}
-            <strong>Business login settings</strong>, character for character.
+            Create a <strong>Business</strong> app owned by your business portfolio, add the{" "}
+            <strong>Manage messaging &amp; content on Instagram</strong> use case and open{" "}
+            <strong>API setup with Unified login</strong>. Create the login configuration (instagram_basic,
+            instagram_manage_comments, instagram_manage_messages; Instagram account asset required). Copy the
+            Meta App ID, App Secret and the configuration&apos;s Config ID into AutoDM under{" "}
+            <strong>Settings → Instagram</strong>, and add the OAuth redirect URI shown there to the Facebook
+            Login for Business settings, character for character. Your Instagram account must belong to the
+            business portfolio; a Facebook Page is not needed.
           </>
         ),
-        done: "App ID and secret saved; the secret shows “stored encrypted”.",
+        done: "App ID, secret and Config ID saved; the secret shows “stored encrypted”.",
       },
       {
         title: "Add yourself as a tester",
