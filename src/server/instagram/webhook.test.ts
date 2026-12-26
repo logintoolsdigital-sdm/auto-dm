@@ -7,6 +7,7 @@ import {
   extractCommentEvents,
   extractPostbackEvents,
   parseWebhookPayload,
+  verifyDiagnostics,
   verifySignature,
 } from "./webhook";
 
@@ -70,7 +71,7 @@ describe("checkVerifyRequest", () => {
       checkVerifyRequest(p("hub.mode=subscribe&hub.verify_token=tok123&hub.challenge=1158201444"), "tok123"),
     ).toBe("1158201444");
   });
-  it("rejects wrong mode/token/missing challenge/unsafe challenge", () => {
+  it("rejects wrong mode/token/missing challenge", () => {
     expect(
       checkVerifyRequest(p("hub.mode=unsubscribe&hub.verify_token=tok123&hub.challenge=1"), "tok123"),
     ).toBeNull();
@@ -78,10 +79,33 @@ describe("checkVerifyRequest", () => {
       checkVerifyRequest(p("hub.mode=subscribe&hub.verify_token=nope&hub.challenge=1"), "tok123"),
     ).toBeNull();
     expect(checkVerifyRequest(p("hub.mode=subscribe&hub.verify_token=tok123"), "tok123")).toBeNull();
-    expect(
-      checkVerifyRequest(p("hub.mode=subscribe&hub.verify_token=tok123&hub.challenge=<script>"), "tok123"),
-    ).toBeNull();
     expect(checkVerifyRequest(p("hub.mode=subscribe&hub.verify_token=&hub.challenge=1"), "")).toBeNull();
+  });
+  it("trims token whitespace and echoes any length-bounded challenge as-is", () => {
+    expect(
+      checkVerifyRequest(
+        p("hub.mode=subscribe&hub.verify_token=%20tok123%20&hub.challenge=a%2Fb%3Dc"),
+        " tok123 ",
+      ),
+    ).toBe("a/b=c");
+    expect(
+      checkVerifyRequest(
+        p(`hub.mode=subscribe&hub.verify_token=tok123&hub.challenge=${"x".repeat(1025)}`),
+        "tok123",
+      ),
+    ).toBeNull();
+  });
+  it("diagnostics expose only lengths/booleans", () => {
+    const d = verifyDiagnostics(p("hub.mode=subscribe&hub.verify_token=nope&hub.challenge=abc"), "tok123");
+    expect(d).toEqual({
+      mode: "subscribe",
+      tokenPresent: true,
+      tokenLengthMatch: false,
+      tokenMatch: false,
+      challengeLength: 3,
+      ok: false,
+    });
+    expect(JSON.stringify(d)).not.toContain("nope");
   });
 });
 

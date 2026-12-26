@@ -28,14 +28,40 @@ export function verifySignature(
  * Handles Meta's GET subscription handshake. Returns the `hub.challenge` to echo back, or `null`
  * when the mode/token don't match.
  */
-export function checkVerifyRequest(params: URLSearchParams, expectedToken: string): string | null {
-  const mode = params.get("hub.mode");
-  const token = params.get("hub.verify_token");
+export interface VerifyDiagnostics {
+  mode: string | null;
+  tokenPresent: boolean;
+  tokenLengthMatch: boolean;
+  tokenMatch: boolean;
+  challengeLength: number;
+  ok: boolean;
+}
+
+/** Safe handshake diagnostics: lengths/booleans only, never token or challenge values. */
+export function verifyDiagnostics(params: URLSearchParams, expectedToken: string): VerifyDiagnostics {
+  const token = params.get("hub.verify_token")?.trim() ?? "";
+  const expected = expectedToken.trim();
   const challenge = params.get("hub.challenge");
-  if (mode !== "subscribe" || !token || challenge === null || !expectedToken) return null;
-  if (!safeEqual(token, expectedToken)) return null;
-  // Challenge is an integer string from Meta; restrict to a safe charset to avoid reflection.
-  return /^[A-Za-z0-9_.-]{1,256}$/.test(challenge) ? challenge : null;
+  const tokenMatch = token.length > 0 && expected.length > 0 && safeEqual(token, expected);
+  return {
+    mode: params.get("hub.mode"),
+    tokenPresent: token.length > 0,
+    tokenLengthMatch: token.length === expected.length,
+    tokenMatch,
+    challengeLength: challenge?.length ?? 0,
+    ok:
+      params.get("hub.mode") === "subscribe" &&
+      tokenMatch &&
+      challenge !== null &&
+      challenge.length >= 1 &&
+      challenge.length <= 1024,
+  };
+}
+
+export function checkVerifyRequest(params: URLSearchParams, expectedToken: string): string | null {
+  if (!verifyDiagnostics(params, expectedToken).ok) return null;
+  // Echo Meta's challenge exactly as sent (text/plain response, length-bounded above).
+  return params.get("hub.challenge");
 }
 
 /* --------------------------------- payload --------------------------------- */

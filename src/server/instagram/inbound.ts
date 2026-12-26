@@ -1,5 +1,6 @@
 import "server-only";
 import { AppError } from "@/server/errors";
+import { logger } from "@/server/log";
 import { ensureVerifyToken, getSetting } from "@/server/settings";
 import { noStore } from "./http";
 import {
@@ -9,6 +10,7 @@ import {
   extractPostbackEvents,
   MAX_WEBHOOK_BODY_BYTES,
   parseWebhookPayload,
+  verifyDiagnostics,
   verifySignature,
   type CommentEvent,
   type PostbackEvent,
@@ -89,7 +91,10 @@ export async function authenticateWebhook(req: Request): Promise<AuthenticatedWe
 
 /** Answers Meta's GET verification handshake (`hub.challenge` as text/plain, or 403). */
 export async function verificationResponse(params: URLSearchParams): Promise<Response> {
-  const challenge = checkVerifyRequest(params, await ensureVerifyToken());
+  const expectedToken = await ensureVerifyToken();
+  const diag = verifyDiagnostics(params, expectedToken);
+  if (!diag.ok) logger("webhook").warn("webhook.verify_rejected", { ...diag });
+  const challenge = checkVerifyRequest(params, expectedToken);
   if (challenge === null) return new Response("Forbidden", { status: 403, headers: noStore("text/plain") });
   return new Response(challenge, { status: 200, headers: noStore("text/plain") });
 }

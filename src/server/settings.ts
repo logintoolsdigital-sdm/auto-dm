@@ -114,7 +114,7 @@ export async function deleteSetting(key: SettingKey): Promise<void> {
 export async function ensureVerifyToken(): Promise<string> {
   const existing = await getSetting("webhook.verifyToken");
   if (existing) return existing;
-  const token = randomToken(24);
+  const token = randomToken(24, "hex");
   await db
     .insert(settings)
     .values({ key: "webhook.verifyToken", value: { enc: encrypt(JSON.stringify(token)) } })

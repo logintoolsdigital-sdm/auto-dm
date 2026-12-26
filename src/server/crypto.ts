@@ -38,6 +38,6 @@ export function safeEqual(a: string, b: string): boolean {
   return ab.length === bb.length && timingSafeEqual(ab, bb);
 }
 
-export function randomToken(bytes = 24): string {
-  return randomBytes(bytes).toString("base64url");
+export function randomToken(bytes = 24, encoding: "base64url" | "hex" = "base64url"): string {
+  return randomBytes(bytes).toString(encoding);
 }

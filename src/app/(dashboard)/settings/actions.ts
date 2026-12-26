@@ -116,7 +116,7 @@ export const regenerateVerifyTokenAction = authedAction(
   "regenerate_verify_token",
   z.object({}),
   async () => {
-    const token = randomToken(24);
+    const token = randomToken(24, "hex");
     await setSetting("webhook.verifyToken", token);
     log.info("verify_token.regenerated", {});
     return ok({ token });
