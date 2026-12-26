@@ -30,9 +30,9 @@ export function verifySignature(
  */
 export interface VerifyDiagnostics {
   mode: string | null;
-  tokenPresent: boolean;
-  tokenLengthMatch: boolean;
-  tokenMatch: boolean;
+  present: boolean;
+  lengthMatch: boolean;
+  valueMatch: boolean;
   challengeLength: number;
   ok: boolean;
 }
@@ -42,16 +42,16 @@ export function verifyDiagnostics(params: URLSearchParams, expectedToken: string
   const token = params.get("hub.verify_token")?.trim() ?? "";
   const expected = expectedToken.trim();
   const challenge = params.get("hub.challenge");
-  const tokenMatch = token.length > 0 && expected.length > 0 && safeEqual(token, expected);
+  const valueMatch = token.length > 0 && expected.length > 0 && safeEqual(token, expected);
   return {
     mode: params.get("hub.mode"),
-    tokenPresent: token.length > 0,
-    tokenLengthMatch: token.length === expected.length,
-    tokenMatch,
+    present: token.length > 0,
+    lengthMatch: token.length === expected.length,
+    valueMatch,
     challengeLength: challenge?.length ?? 0,
     ok:
       params.get("hub.mode") === "subscribe" &&
-      tokenMatch &&
+      valueMatch &&
       challenge !== null &&
       challenge.length >= 1 &&
       challenge.length <= 1024,

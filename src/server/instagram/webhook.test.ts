@@ -99,9 +99,9 @@ describe("checkVerifyRequest", () => {
     const d = verifyDiagnostics(p("hub.mode=subscribe&hub.verify_token=nope&hub.challenge=abc"), "tok123");
     expect(d).toEqual({
       mode: "subscribe",
-      tokenPresent: true,
-      tokenLengthMatch: false,
-      tokenMatch: false,
+      present: true,
+      lengthMatch: false,
+      valueMatch: false,
       challengeLength: 3,
       ok: false,
     });
